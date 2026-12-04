@@ -1,6 +1,6 @@
 # Block0 Watch
 
-Live at **[block0watch.xyz](https://block0watch.xyz)** (see [Hosting](#hosting-block0watchxyz)).
+Live at **[block0watch.xyz](https://block0watch.xyz)** (see [Hosting](#hosting-block0watchxyz)); verdicts posted on X at [@block0watch](https://x.com/block0watch).
 Two tools that read pump.fun straight from the Solana chain:
 
 - **Block0 scoreboard** (`/`): has pump.fun fixed Block0? From Dec 4, 2026 pump.fun charges a fee

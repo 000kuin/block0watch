@@ -144,6 +144,8 @@ kbd {
 }
 .icon-btn:hover { background: var(--wash); }
 .icon-btn svg { width: 17px; height: 17px; }
+a.icon-btn { text-decoration: none; }
+.icon-btn.x-link svg { width: 15px; height: 15px; }
 :root[data-theme="dark"] .i-moon, :root:not([data-theme="dark"]) .i-sun { display: none; }
 @media (max-width: 720px) {
   .topbar .container { gap: 10px; }
@@ -308,7 +310,7 @@ details.disclose[open] > summary { margin-bottom: 10px; }
 .site-foot .foot-brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text-primary); font-weight: 620; }
 .site-foot .foot-brand svg { width: 20px; height: 20px; }
 .site-foot .foot-brand span { color: var(--text-secondary); font-weight: 400; }
-.site-foot nav { display: flex; gap: 18px; }
+.site-foot nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 .site-foot nav a { text-decoration: none; }
 .site-foot nav a:hover { color: var(--text-primary); }
 
