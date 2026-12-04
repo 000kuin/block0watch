@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Has pump.fun fixed Block0? · Block0 Watch</title>
+<meta name="description" content="A live, on-chain scoreboard of whether pump.fun's Block0 fee stops launch sniping, judged against rules published before it switched on.">
+<meta property="og:title" content="Has pump.fun fixed Block0?">
+<meta property="og:description" content="A live, on-chain scoreboard of whether pump.fun's Block0 fee stops launch sniping, judged against rules published before it switched on.">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js"></script>
+<style>
+  /* ---------------------------------------------------------------- scoreboard: the verdict */
+  .verdict { padding: 0; overflow: hidden; }
+  .verdict-top {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 28px; padding: 26px var(--pad) 24px;
+    background: radial-gradient(700px 260px at 0% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%);
+  }
+  .verdict .answer { font-family: var(--font-display); font-size: 64px; line-height: 1; letter-spacing: -0.045em; font-weight: 760; margin: 16px 0 12px; }
+  .verdict .why { margin: 0; color: var(--text-secondary); font-size: 15px; line-height: 1.55; max-width: 64ch; }
+  .verdict .share { display: flex; gap: 8px; align-self: start; flex-wrap: wrap; justify-content: flex-end; }
+  @media (max-width: 720px) { .verdict-top { grid-template-columns: minmax(0, 1fr); } .verdict .share { justify-content: flex-start; order: 3; } .steps { order: 4; } .verdict .answer { font-size: 48px; } }
+
+  /* where things stand: scheduled → switched on → 7 days → verdict */
+  .steps { grid-column: 1 / -1; list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 24px 0 0; padding: 0; }
+  .steps li { position: relative; padding-right: 12px; }
+  .steps li::after { content: ""; position: absolute; top: 10px; left: 30px; right: 8px; height: 2px; border-radius: 1px; background: var(--grid); }
+  .steps li:last-child::after { display: none; }
+  .steps li.done::after { background: var(--text-secondary); }
+  .steps .mk { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; border: 2px solid var(--axis); background: var(--surface-1); font-size: 11px; font-weight: 800; position: relative; z-index: 1; }
+  .steps li.done .mk { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-1); }
+  .steps li.now .mk { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+  .steps b { display: block; margin-top: 8px; font-size: 13px; font-weight: 620; }
+  .steps .sub { display: block; font-size: 12.5px; color: var(--text-secondary); }
+  @media (max-width: 640px) {
+    .steps { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .steps li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 12px; }
+    .steps li::after { display: none; }
+    .steps .mk { grid-row: 1 / span 2; } .steps b { grid-column: 2; margin-top: 1px; } .steps .sub { grid-column: 2; }
+  }
+
+  /* the fee row, then pump.fun's three goals as questions */
+  .questions { list-style: none; margin: 0; padding: 0; }
+  .qrow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 4px 14px; padding: 18px var(--pad); border-top: 1px solid var(--grid); }
+  .qrow .qn { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; font-size: 12.5px; font-weight: 650; color: var(--text-secondary); }
+  .qrow h3 { margin: 2px 0 0; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
+  .qrow .st { grid-column: 3; grid-row: 1; align-self: start; }
+  .qrow .ans { grid-column: 2 / 4; margin: 6px 0 0; color: var(--text-secondary); font-size: 13.5px; line-height: 1.55; }
+  .qrow.fee { background: var(--surface-2); padding-top: 14px; padding-bottom: 14px; }
+  .qrow.fee h3 { font-size: 14.5px; }
+  .goal-lead { margin: 0; padding: 18px var(--pad) 0; border-top: 1px solid var(--grid); font-size: 13.5px; line-height: 1.55; color: var(--text-secondary); max-width: 92ch; }
+  .goal-lead q { color: var(--text-primary); font-weight: 620; }
+  .goal-lead + .questions > li:first-child { border-top: 0; }
+  .bullets { grid-column: 2 / 4; display: grid; gap: 16px; margin-top: 12px; }
+  @media (max-width: 640px) { .qrow { grid-template-columns: 26px minmax(0, 1fr); } .qrow .st { grid-column: 2; grid-row: auto; } .qrow .ans, .bullets { grid-column: 1 / 3; } }
+
+  /* bullet: the measure now (bar), before the fee (solid tick) and the rule's target (dashed line) */
+  .bullet .bl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; font-size: 12.5px; color: var(--text-secondary); }
+  .bullet .bl .vals { font-variant-numeric: tabular-nums; }
+  .bullet .bl .vals b { color: var(--text-primary); font-weight: 650; }
+  .bullet .trk { position: relative; height: 10px; margin: 9px 0 4px; border-radius: 0 5px 5px 0; background: var(--wash-strong); }
+  .bullet .trk .now { position: absolute; left: 0; top: 0; bottom: 0; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .bullet .trk .base { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1.5px; border-radius: 2px; background: var(--text-primary); box-shadow: 0 0 0 2px var(--surface-1); }
+  .bullet .trk .target { position: absolute; top: -7px; bottom: -7px; margin-left: -1px; border-left: 2px dashed var(--text-secondary); }
+  .bullet-key { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 12px var(--pad) 16px; border-top: 1px solid var(--grid); font-size: 12px; color: var(--text-secondary); background: var(--surface-2); }
+  .bullet-key i { display: inline-block; vertical-align: middle; margin-right: 7px; }
+  .bullet-key .k-now { width: 16px; height: 8px; border-radius: 0 3px 3px 0; background: var(--series-1); }
+  .bullet-key .k-base { width: 3px; height: 14px; border-radius: 2px; background: var(--text-primary); }
+  .bullet-key .k-target { height: 14px; border-left: 2px dashed var(--text-secondary); }
+  .bullet.context .trk .now, .bullet-key .k-ctx { background: color-mix(in srgb, var(--text-secondary) 50%, transparent); }
+  .bullet-key .k-ctx { width: 16px; height: 8px; border-radius: 0 3px 3px 0; }
+  .bullet .ctx { display: inline-block; margin-left: 8px; padding: 0 7px; border: 1px solid var(--border); border-radius: 999px; font-size: 10.5px; font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: 1px; }
+
+  /* rounds: one per Block0 rate */
+  .rounds { grid-column: 1 / -1; margin-top: 22px; }
+  .rounds h3 { margin: 0 0 2px; font-size: 13.5px; font-weight: 650; }
+  .rounds .note { margin: 0 0 8px; font-size: 12.5px; color: var(--text-secondary); }
+  .rounds tr[aria-current="true"] td { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .rounds td .badge { white-space: nowrap; }
+  @media (max-width: 720px) { .rounds { order: 5; } }
+
+  /* what pump.fun said it would do */
+  .said-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 16px; }
+  .said { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border: 1px solid var(--grid); border-radius: 12px; background: var(--surface-2); }
+  .said b { font-size: 13.5px; font-weight: 650; }
+  .said p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text-secondary); }
+  .said .chk { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--grid); font-size: 12.5px; line-height: 1.45; }
+  .said .chk.none { color: var(--text-secondary); }
+
+  /* the published rules */
+  .rules-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 18px 36px; }
+  .rule-list { margin: 0; padding: 0 0 0 20px; display: grid; gap: 12px; align-content: start; font-size: 13.5px; line-height: 1.55; }
+  .rule-list li.pre { display: block; margin-left: -20px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); }
+  .rule-list .rg { display: block; font-size: 11px; font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+  .rule-list li::marker { color: var(--text-secondary); font-weight: 650; }
+  .rule-list b { font-weight: 640; }
+  .rule-list p { margin: 2px 0 0; color: var(--text-secondary); }
+  .rules-card .kv { grid-template-columns: minmax(90px, 0.6fr) minmax(0, 2fr); font-size: 13px; align-content: start; }
+  @media (max-width: 880px) { .rules-grid { grid-template-columns: minmax(0, 1fr); } }
+
+  /* section heading between the scoreboard and the evidence */
+  .section-head { margin: 44px 0 2px; }
+  .section-head h2 { font-size: 22px; letter-spacing: -0.025em; font-weight: 700; margin: 6px 0 4px; }
+  .section-head p { margin: 0; color: var(--text-secondary); max-width: 72ch; }
+  .head-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ic.big { width: 46px; height: 46px; font-size: 24px; margin-right: 16px; vertical-align: 8px; }
+  @media (max-width: 720px) { .ic.big { width: 36px; height: 36px; font-size: 19px; margin-right: 12px; vertical-align: 6px; } }
+
+  /* charts */
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; color: var(--text-secondary); margin: 0 0 8px; }
+  .legend i { display: inline-block; width: 16px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 7px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart svg:focus { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 11px; font-size: 12px; box-shadow: var(--shadow-2); min-width: 160px; display: none; z-index: 2;
+  }
+  .tip .t { color: var(--text-secondary); margin-bottom: 5px; }
+  .tip .r { display: flex; align-items: center; gap: 7px; white-space: nowrap; line-height: 1.7; }
+  .tip .r i { width: 12px; height: 2px; border-radius: 1px; }
+  .tip .r b { font-weight: 650; }
+  .tip .r span { color: var(--text-secondary); }
+
+  .meta-line > * + *::before { content: "·"; margin-right: 12px; color: var(--axis); }
+  .meta-line { gap: 4px 12px; }
+  .meta-line b { color: var(--text-primary); font-weight: 620; }
+  #body { transition: opacity 0.2s; }
+  #body.loading { opacity: 0.55; }
+  .coin-name { color: var(--text-secondary); margin-left: 6px; }
+  #wallets th:first-child, #wallets td:first-child { width: 1%; color: var(--text-secondary); padding-right: 4px; }
+  #kpis .tile .value { padding-top: 10px; }
+  section + section, .grid + section, section + .grid { margin-top: 16px; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="container">
+    <a class="brand" href="/" aria-label="Block0 Watch home">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="var(--text-primary)"/><rect x="7.5" y="9.5" width="11" height="11" rx="2.5" fill="none" stroke="var(--surface-1)" stroke-width="2.2"/><circle cx="19.5" cy="8.5" r="3.5" fill="var(--series-1)" stroke="var(--text-primary)" stroke-width="1.5"/></svg>
+      <span class="brand-name">Block0 Watch</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="/" aria-current="page"><span class="full">Block0 scoreboard</span><span class="short">Scoreboard</span></a>
+      <a href="/check"><span class="full">Coin check</span><span class="short">Check</span></a>
+    </nav>
+    <span class="spacer"></span>
+    <form class="quick" id="quick" role="search" action="/check">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input name="mint" type="text" placeholder="Check a coin: paste its address" autocomplete="off" spellcheck="false" aria-label="Check a coin: paste its address or pump.fun link">
+      <kbd aria-hidden="true">/</kbd>
+    </form>
+    <span class="live" id="live" role="status"></span>
+    <button class="icon-btn" id="theme-toggle" type="button">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="container" id="app">
+  <div class="page-head">
+    <div>
+      <span class="eyebrow chip"><i class="dot accent" aria-hidden="true"></i>Block0 accountability tracker</span>
+      <h1>Has pump.fun fixed Block0?</h1>
+      <p class="lede">Pump.fun now charges a Block0 fee on every wallet except the dev's that buys a new coin in the block it's created in, where it says creators hide their own buying. This page reads the chain to check whether the fee delivers what pump.fun promised, judged by rules published before it switched on.</p>
+    </div>
+  </div>
+
+  <section class="card verdict" id="verdict" aria-live="polite">
+    <div class="verdict-top"><div><div class="skeleton" style="height:28px;width:140px"></div><div class="skeleton" style="height:60px;width:260px;margin-top:16px"></div><div class="skeleton" style="height:18px;width:70%;margin-top:14px"></div></div></div>
+    <div style="padding:0 var(--pad) 22px"><div class="skeleton" style="height:150px"></div></div>
+  </section>
+  <section class="card said-card" id="said" style="margin-top:16px"><div class="skeleton" style="height:120px"></div></section>
+  <section class="card rules-card" id="rules" style="margin-top:16px"><div class="skeleton" style="height:140px"></div></section>
+
+  <div class="section-head" id="evidence">
+    <span class="eyebrow">The evidence</span>
+    <h2>Launch sniping, launch by launch</h2>
+    <p>The sampled launches behind the verdict. An outside buyer is any wallet except the coin's creator, who is exempt from the fee. The filters apply to this section only; the verdict always uses every sampled launch.</p>
+  </div>
+  <div class="toolbar">
+    <div class="meta-line" id="status"><span>Loading data…</span></div>
+    <div class="filters" role="group" aria-label="Filters">
+      <div class="seg" data-filter="range"><span class="seg-label">Range</span>
+        <button data-v="6">6h</button><button data-v="24">24h</button><button data-v="0" aria-pressed="true">All</button>
+      </div>
+      <div class="seg" data-filter="mayhem"><span class="seg-label">Coins</span>
+        <button data-v="all" aria-pressed="true">All</button><button data-v="exclude">No Mayhem</button><button data-v="only">Mayhem only</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="body">
+    <section class="grid cols-4" id="kpis" aria-label="Key numbers">
+      <div class="card tile"><div class="skeleton" style="height:96px"></div></div>
+      <div class="card tile"><div class="skeleton" style="height:96px"></div></div>
+      <div class="card tile"><div class="skeleton" style="height:96px"></div></div>
+      <div class="card tile"><div class="skeleton" style="height:96px"></div></div>
+    </section>
+
+    <section class="grid cols-2">
+      <div class="card">
+        <div class="card-head"><div>
+          <h2>Launches with outside buyers, by hour</h2>
+          <p class="sub">Share of sampled launches where a wallet other than the creator bought in that block. Hours with fewer than 5 sampled launches are left out.</p>
+        </div></div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Block 0 (creation block)</span><span><i style="background:var(--series-2)"></i>Block 1</span></div>
+        <div class="chart" id="chart-snipe"></div>
+        <details class="disclose"><summary>Show as table</summary><div class="table-wrap" id="table-snipe"></div></details>
+      </div>
+      <div class="card">
+        <div class="card-head"><div>
+          <h2>Protocol fee paid by outside trades</h2>
+          <p class="sub">Median protocol fee on outside trades, in 3-hour bins. The normal rate is 0.95% (dashed line). If the Block0 fee switches on, the block 0 line rises above it.</p>
+        </div></div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Block 0</span><span><i style="background:var(--series-2)"></i>Blocks 1–2</span></div>
+        <div class="chart" id="chart-fee"></div>
+        <details class="disclose"><summary>Show as table</summary><div class="table-wrap" id="table-fee"></div></details>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div><h2>Before and after the fee</h2><p class="sub" id="compare-sub"></p></div></div>
+      <div class="table-wrap" id="compare"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div>
+        <h2>Wallets that keep buying in block 0</h2>
+        <p class="sub">Outside wallets seen buying in the creation block across the sampled launches. Repeat appearances usually mean a sniper bot or a launcher buying its own coins.</p>
+      </div></div>
+      <div class="table-wrap" id="wallets"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><div>
+        <h2>Recent launches</h2>
+        <p class="sub">The 60 most recent sampled launches. Supply percentages are of the 1B total supply. Click a coin for its full check.</p>
+      </div></div>
+      <div class="table-wrap" id="launches"></div>
+    </section>
+
+    <section class="card faq">
+      <div class="card-head"><h2>How this works</h2></div>
+      <details><summary>How are launches sampled?</summary><p>Every pump.fun creation touches the program's mint authority, so its transaction history lists every launch. The collector analyses an even sample per hour going back, then one in every few new launches live.</p></details>
+      <details><summary>What are blocks 0, 1 and 2?</summary><p>Block 0 is the slot the coin was created in, and blocks 1 and 2 are the next two slots. Trades come from pump.fun's own on-chain trade events, so routers and trading terminals are included.</p></details>
+      <details><summary>Who counts as an outside (non-dev) buyer?</summary><p>Any wallet other than the creation signer and the designated creator. Pump.fun calls these non-dev wallets: they pay the Block0 fee in block 0, and the creator is exempt. The Mayhem Mode agent, which holds the extra 1B tokens of every Mayhem coin and trades at a 0% protocol fee, is left out too. It never buys in block 0.</p></details>
+      <details><summary>What do fresh, shared funder and dev-funded mean?</summary><p>A fresh wallet had fewer than 10 transactions before its first buy here. Shared funder means two or more early buyers of the same coin were first funded by the same wallet, and dev-funded means that funder was the creator. These are heuristics, not proof.</p></details>
+      <details><summary>Where does the fee number come from?</summary><p>The protocol fee rate is read from each trade event. <a href="https://pump.fun/docs/fees" target="_blank" rel="noopener noreferrer">Pump.fun's fee page</a> says the Block0 fee is added to the protocol fee. Pump.fun said it would reveal the rate before the Dec 4 rollout and start low; the scoreboard reads the rate actually charged from every block-0 trade, and a new rate starts a new round.</p></details>
+      <details><summary>Why doesn't buying from the dev wallet count against pump.fun?</summary><p>Pump.fun exempts the dev wallet and asks creators who want the lowest entry to buy there, where everyone can see it. So the scoreboard treats buying that moves from other wallets into the dev wallet as the fee working, and judges transparency by how much launch buying happens outside it. How much the dev holds is still worth checking before you buy: the coin check shows it.</p></details>
+      <details><summary>Why were the rules written in advance?</summary><p>So the verdict can't be bent after the fact, in either direction. The rules, their thresholds and the baseline are in <a href="/criteria.json">criteria.json</a> with a version number and date. They can be refined until the fee switches on and are frozen from then. Version 2 rewrote them around pump.fun's own stated goals for the fee. The same verdict is available as JSON at <a href="/api/verdict.json">/api/verdict.json</a>.</p></details>
+      <details><summary>Why does "since Dec 4" already differ from the baseline?</summary><p>Until the fee switches on, the scoreboard compares two periods without any fee. The gap between them shows how much these numbers move on their own, which is why the rules ask for a halving rather than any drop.</p></details>
+      <details><summary>What happens when pump.fun changes the rate?</summary><p>Each Block0 rate gets its own round: its first 7 days, scored by the same rules against the same baseline. Pump.fun said the first rate would be low and would change, so a "No" at one rate doesn't stop the next rate getting a fair test, and a later "Yes" doesn't erase an earlier "No": every round keeps its verdict. If the rate changes before 7 days, the round is scored on what it had if that's at least 3 days. A rate that lasts less than 3 days is pooled with the rates after it, and the pool is scored as one round once it covers 7 days, so changing the rate often can't avoid a verdict. A 0% rate counts as the fee switched off.</p></details>
+      <details><summary>What's left out?</summary><p>Very active coins with more than about 12,000 transactions are skipped, as are launches whose logs were truncated. Small hourly samples are noisy.</p></details>
+    </section>
+  </div>
+</main>
+
+<footer class="site-foot">
+  <div class="container">
+    <span class="foot-brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="var(--text-primary)"/><rect x="7.5" y="9.5" width="11" height="11" rx="2.5" fill="none" stroke="var(--surface-1)" stroke-width="2.2"/><circle cx="19.5" cy="8.5" r="3.5" fill="var(--series-1)" stroke="var(--text-primary)" stroke-width="1.5"/></svg>Block0 Watch <span>· reads public Solana data. Signals, not financial advice.</span></span>
+    <nav aria-label="Footer"><a href="/">Block0 scoreboard</a><a href="/check">Coin check</a><a href="/criteria.json">Rules</a><a href="/api/verdict.json">Verdict API</a></nav>
+  </div>
+</footer>
+
+<script type="module">
+// The verdict logic is shared with the API (/api/verdict.json), so the page and the API always agree.
+import { computeVerdict, detectActivation, b0Fee, laterFee, fmtDay, fmtWhen, sampledTxt } from "/verdict.mjs";
+(() => {
+  const SVGNS = "http://www.w3.org/2000/svg";
+  const state = { range: 0, mayhem: "all", data: null, criteria: null };
+
+  // ---------------------------------------------------------------- helpers
+  function el(tag, attrs = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v == null) continue;
+      if (k === "class") n.className = v; else if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+    }
+    for (const k of kids.flat(Infinity)) if (k != null) n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    return n;
+  }
+  function sv(tag, attrs = {}) {
+    const n = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs)) if (v != null) n.setAttribute(k, v);
+    return n;
+  }
+  const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+  const mean = (a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const share = (arr, f) => arr.length ? arr.filter(f).length / arr.length * 100 : null;
+  const pct = (v, d = 1) => v == null ? "—" : `${v.toFixed(d)}%`;
+  const short = (s) => `${s.slice(0, 4)}…${s.slice(-4)}`;
+  const hhmm = (t) => new Date(t * 1000).toISOString().slice(11, 16);
+  const dayHour = (t) => { const d = new Date(t * 1000); return `${d.toLocaleString("en-US", { month: "short", timeZone: "UTC" })} ${d.getUTCDate()}, ${hhmm(t)} UTC`; };
+  const link = (href, text, cls) => el("a", { href, target: "_blank", rel: "noopener noreferrer", class: cls, text });
+
+  const sniped0 = (l) => l.blocks[0].buyers > 0;
+  const sniped1 = (l) => l.blocks[1].buyers > 0;
+  const outsideEarly = (l) => l.blocks.reduce((s, b) => s + b.pct, 0);
+  const freshOrLinked0 = (l) => l.wallets.some((w) => w.block === 0 && (w.fresh || w.devFunded || w.sharedFunder));
+
+  function filtered() {
+    let ls = state.data.launches;
+    if (state.mayhem === "exclude") ls = ls.filter((l) => !l.mayhem);
+    if (state.mayhem === "only") ls = ls.filter((l) => l.mayhem);
+    if (state.range) { const end = Math.max(...state.data.launches.map((l) => l.time)); ls = ls.filter((l) => l.time >= end - state.range * 3600); }
+    return ls;
+  }
+
+  // ---------------------------------------------------------------- line chart
+  function lineChart(host, { xs, bin, series, yMax, yTicks, fmtY, marker, refY, ariaLabel }) {
+    host.replaceChildren();
+    if (!xs.length) { host.append(el("div", { class: "empty", text: "Not enough data yet." })); return; }
+    const W = Math.max(280, host.clientWidth), H = 236, m = { l: 46, r: W < 480 ? 64 : 92, t: 14, b: 26 };
+    const pw = W - m.l - m.r, ph = H - m.t - m.b;
+    const x0 = xs[0], x1 = xs[xs.length - 1] + bin;
+    const X = (t) => m.l + ((t - x0) / (x1 - x0 || 1)) * pw;
+    const Y = (v) => m.t + ph - (Math.min(v, yMax) / yMax) * ph;
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": ariaLabel, tabindex: 0 });
+
+    for (const v of yTicks) {
+      svg.append(sv("line", { x1: m.l, x2: m.l + pw, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1, "shape-rendering": "crispEdges" }));
+      const t = sv("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end", "font-size": 11, fill: "var(--text-secondary)", style: "font-variant-numeric:tabular-nums" });
+      t.textContent = fmtY(v); svg.append(t);
+    }
+    // Tick spacing: the smallest step that leaves ~60px per label.
+    const span = x1 - x0;
+    const step = [1, 2, 3, 6, 12, 24].map((h) => h * 3600).find((s) => pw / (span / s) >= 60) || 24 * 3600;
+    for (let t = Math.ceil(x0 / step) * step; t <= x1; t += step) {
+      const tx = sv("text", { x: X(t), y: H - 6, "text-anchor": "middle", "font-size": 11, fill: "var(--text-secondary)" });
+      tx.textContent = t % 86400 === 0 ? new Date(t * 1000).toLocaleString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : hhmm(t);
+      svg.append(tx);
+    }
+    if (marker && marker.t >= x0 && marker.t <= x1) {
+      svg.append(sv("line", { x1: X(marker.t), x2: X(marker.t), y1: m.t, y2: m.t + ph, stroke: "var(--axis)", "stroke-width": 1, "stroke-dasharray": "3 3" }));
+      const lab = sv("text", { x: X(marker.t) + 6, y: m.t + 10, "font-size": 11, fill: "var(--text-secondary)" });
+      lab.textContent = marker.label; svg.append(lab);
+    }
+    // Horizontal reference (e.g. the normal fee rate), drawn under the data.
+    if (refY && refY.v <= yMax) {
+      svg.append(sv("line", { x1: m.l, x2: m.l + pw, y1: Y(refY.v), y2: Y(refY.v), stroke: "var(--text-secondary)", "stroke-width": 1, "stroke-dasharray": "4 4", opacity: 0.7 }));
+      const t = sv("text", { x: m.l + 6, y: Y(refY.v) - 8, "font-size": 11, fill: "var(--text-secondary)" });
+      t.textContent = refY.label; svg.append(t);
+    }
+    const mid = (i) => xs[i] + bin / 2;
+    const ends = [];
+    for (const s of series) {
+      let d = "", pen = false, last = null;
+      s.values.forEach((p, i) => {
+        if (p == null || p.v == null) { pen = false; return; }
+        d += `${pen ? "L" : "M"}${X(mid(i)).toFixed(1)},${Y(p.v).toFixed(1)}`; pen = true; last = i;
+      });
+      svg.append(sv("path", { d, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      // isolated points (no neighbours) still need a mark
+      s.values.forEach((p, i) => {
+        if (p?.v == null) return;
+        const lone = (s.values[i - 1]?.v == null) && (s.values[i + 1]?.v == null);
+        if (lone && i !== last) svg.append(sv("circle", { cx: X(mid(i)), cy: Y(p.v), r: 3, fill: s.color }));
+      });
+      if (last != null) {
+        svg.append(sv("circle", { cx: X(mid(last)), cy: Y(s.values[last].v), r: 4, fill: s.color, stroke: "var(--surface-1)", "stroke-width": 2 }));
+        ends.push({ y: Y(s.values[last].v), x: X(mid(last)), text: `${s.short} ${fmtY(s.values[last].v)}` });
+      }
+    }
+    // Direct end labels, unless they would collide (the legend covers identity then).
+    if (ends.length < 2 || Math.abs(ends[0].y - ends[1].y) >= 14) {
+      for (const e of ends) { const t = sv("text", { x: e.x + 8, y: e.y + 4, "font-size": 11.5, fill: "var(--text-primary)" }); t.textContent = e.text; svg.append(t); }
+    }
+
+    // Crosshair + tooltip (pointer and keyboard).
+    const cross = sv("line", { y1: m.t, y2: m.t + ph, stroke: "var(--text-secondary)", "stroke-width": 1, visibility: "hidden" });
+    svg.append(cross);
+    const hit = sv("rect", { x: m.l, y: m.t, width: pw, height: ph, fill: "transparent" });
+    svg.append(hit);
+    const tip = el("div", { class: "tip", role: "status" });
+    host.append(svg, tip);
+    let cur = -1;
+    function show(i) {
+      if (i < 0 || i >= xs.length) return;
+      cur = i;
+      const cx = X(mid(i));
+      cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+      tip.replaceChildren(el("div", { class: "t", text: `${dayHour(xs[i])} – ${hhmm(xs[i] + bin)}` }));
+      for (const s of series) {
+        const p = s.values[i];
+        tip.append(el("div", { class: "r" }, el("i", { style: `background:${s.color}` }), el("b", { text: p?.v == null ? "—" : fmtY(p.v) }), el("span", { text: `${s.name}${p?.n != null ? ` · n=${p.n}` : ""}` })));
+      }
+      tip.style.display = "block";
+      const scale = host.clientWidth / W;
+      const left = cx * scale + 12, w = tip.offsetWidth;
+      tip.style.left = `${left + w > host.clientWidth ? cx * scale - w - 12 : left}px`;
+      tip.style.top = `${m.t}px`;
+    }
+    const hide = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); };
+    hit.addEventListener("pointermove", (ev) => {
+      const r = svg.getBoundingClientRect(), x = ((ev.clientX - r.left) / r.width) * W;
+      let best = 0, bd = Infinity; xs.forEach((_, i) => { const d = Math.abs(X(mid(i)) - x); if (d < bd) { bd = d; best = i; } });
+      show(best);
+    });
+    hit.addEventListener("pointerleave", hide);
+    svg.addEventListener("focus", () => show(cur < 0 ? xs.length - 1 : cur));
+    svg.addEventListener("blur", hide);
+    svg.addEventListener("keydown", (ev) => {
+      if (ev.key === "ArrowLeft") { show(Math.max(0, cur - 1)); ev.preventDefault(); }
+      if (ev.key === "ArrowRight") { show(Math.min(xs.length - 1, cur + 1)); ev.preventDefault(); }
+    });
+  }
+
+  // ---------------------------------------------------------------- sparkline
+  // A stat tile's trend: one value per hour, scaled min to max, with gaps where an hour has too few
+  // launches. Hovering shows the nearest hour's value through onPoint(index), or onPoint(null).
+  let sparkIds = 0;
+  function sparkline(values, color, label, onPoint) {
+    const pts = values.map((v, i) => [i, v]).filter(([, v]) => v != null);
+    if (pts.length < 3) return null;
+    const n = values.length, W = 100, H = 36;
+    const lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1]));
+    const X = (i) => (i / Math.max(1, n - 1)) * W, Y = (v) => 3 + (1 - (v - lo) / (hi - lo || 1)) * (H - 6);
+    let line = "", area = "", seg = [];
+    const flush = () => {
+      if (seg.length > 1) {
+        const p = seg.map(([i, v]) => `${X(i).toFixed(2)},${Y(v).toFixed(2)}`);
+        line += `M${p.join("L")}`;
+        area += `M${X(seg[0][0]).toFixed(2)},${H}L${p.join("L")}L${X(seg[seg.length - 1][0]).toFixed(2)},${H}Z`;
+      } else if (seg.length === 1) {
+        const [i, v] = seg[0]; line += `M${(X(i) - 0.5).toFixed(2)},${Y(v).toFixed(2)}L${(X(i) + 0.5).toFixed(2)},${Y(v).toFixed(2)}`;
+      }
+      seg = [];
+    };
+    values.forEach((v, i) => { if (v == null) flush(); else seg.push([i, v]); });
+    flush();
+    const id = `spark-${++sparkIds}`;
+    const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" });
+    const grad = sv("linearGradient", { id, x1: 0, y1: 0, x2: 0, y2: 1 });
+    grad.append(sv("stop", { offset: "0%", "stop-color": color, "stop-opacity": 0.24 }), sv("stop", { offset: "100%", "stop-color": color, "stop-opacity": 0 }));
+    const defs = sv("defs"); defs.append(grad);
+    svg.append(defs, sv("path", { d: area, fill: `url(#${id})` }),
+      sv("path", { d: line, fill: "none", stroke: color, "stroke-width": 2, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    const dot = el("i", { class: "pt", style: `background:${color}` });
+    const wrap = el("div", { class: "spark", role: "img", "aria-label": label }, svg, dot);
+    wrap.addEventListener("pointermove", (e) => {
+      const r = wrap.getBoundingClientRect(), at = ((e.clientX - r.left) / r.width) * (n - 1);
+      let best = pts[0];
+      for (const p of pts) if (Math.abs(p[0] - at) < Math.abs(best[0] - at)) best = p;
+      dot.style.left = `${X(best[0])}%`; dot.style.top = `${(Y(best[1]) / H) * 100}%`; dot.style.display = "block";
+      onPoint(best[0]);
+    });
+    wrap.addEventListener("pointerleave", () => { dot.style.display = "none"; onPoint(null); });
+    return wrap;
+  }
+
+  function hourly(ls, bin = 3600) {
+    if (!ls.length) return { xs: [], groups: [] };
+    const t0 = Math.floor(Math.min(...ls.map((l) => l.time)) / bin) * bin, t1 = Math.floor(Math.max(...ls.map((l) => l.time)) / bin) * bin;
+    const xs = []; for (let t = t0; t <= t1; t += bin) xs.push(t);
+    const groups = xs.map(() => []);
+    for (const l of ls) groups[Math.floor((l.time - t0) / bin)].push(l);
+    return { xs, groups };
+  }
+
+  function simpleTable(head, rows, numCols = [], cls = "hover") {
+    return el("table", { class: cls }, el("thead", {}, el("tr", {}, head.map((h, i) => el("th", { class: numCols.includes(i) ? "num" : null, text: h })))),
+      el("tbody", {}, rows.map((r) => el("tr", {}, r.map((c, i) => el("td", { class: numCols.includes(i) ? "num" : null }, c))))));
+  }
+
+  // ---------------------------------------------------------------- scoreboard
+  // Status icon + label for the verdict and each rule; colour is never the only cue.
+  const LV = { good: ["ok", "✓"], warning: ["caution", "!"], critical: ["warning", "✕"], unknown: ["unknown", "…"] };
+  const RULE_STATUS = {
+    met: ["good", "Met"], "not-met": ["critical", "Not met"],
+    "on-track": ["good", "On track so far"], "off-track": ["warning", "Off track so far"],
+    waiting: ["unknown", "Waiting for the fee"], "not-yet": ["warning", "Not yet"], off: ["warning", "Switched off"],
+  };
+  const badge = (level, label) => { const [cls, ic] = LV[level]; return el("span", { class: "badge" }, el("span", { class: `ic ${cls}`, "aria-hidden": "true", text: ic }), label); };
+  const ghost = (href, text) => el("a", { class: "btn btn-ghost btn-sm", href, text });
+  const pubDate = (iso) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
+  // A bullet: the measure now (bar), before the fee (solid tick), and the rule's target (dashed
+  // line). Context measures have a muted bar and no target: shown, not scored.
+  const NICE = [1, 2, 3, 5, 10, 20, 30, 40, 50, 60, 80, 100];
+  function bullet(m, nowWord) {
+    const top = Math.max(m.base ?? 0, m.now ?? 0, m.target ?? 0) * 1.15;
+    const max = NICE.find((x) => x >= top) ?? 100;
+    const at = (v) => `${Math.max(0, Math.min(100, (v / max) * 100)).toFixed(2)}%`;
+    const d = m.digits ?? 1, ctx = m.kind === "context", p = (v) => pct(v, d);
+    const words = `${m.label}${ctx ? " (context, not scored)" : ""}: ${nowWord.toLowerCase()} ${p(m.now)}${m.base == null ? ", no baseline yet" : `, before the fee ${p(m.base)}${ctx ? "" : `, target ${p(m.target)} or less`}`}`;
+    return el("div", { class: ctx ? "bullet context" : "bullet" },
+      el("div", { class: "bl" }, el("span", {}, m.label, ctx ? el("span", { class: "ctx", text: "Context" }) : null),
+        el("span", { class: "vals" }, `${nowWord} `, el("b", { text: p(m.now) }), m.base == null ? " · no baseline yet" : ` · before ${p(m.base)}${ctx ? "" : ` · target ≤ ${p(m.target)}`}`)),
+      el("div", { class: "trk", role: "img", "aria-label": words, title: words },
+        m.now != null ? el("i", { class: "now", style: `width:${at(m.now)}` }) : null,
+        m.target != null ? el("i", { class: "target", style: `left:${at(m.target)}` }) : null,
+        m.base != null ? el("i", { class: "base", style: `left:${at(m.base)}` }) : null));
+  }
+
+  function renderScoreboard() {
+    const d = state.data, c = state.criteria;
+    const v = computeVerdict(d.launches, c);
+    const [cls, icon] = LV[v.level];
+    const nowWord = v.current.word;
+    const r = v.round, off = r?.status === "off", multi = v.rateHistory.length > 1;
+    // A round is one rate; a pool is several short-lived rates scored together.
+    const rateOf = (x) => (x.pooled ? `${pct(Math.min(...x.rates) / 100, 2)}–${pct(Math.max(...x.rates) / 100, 2)}` : pct(x.rateBps / 100, 2));
+    const nameOf = (x) => (x.pooled ? `rounds ${x.n}–${x.nTo}` : `round ${x.n}`);
+
+    const copy = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Copy summary" });
+    copy.onclick = async () => {
+      try { await navigator.clipboard.writeText(`${v.summary} ${location.origin}/`); copy.textContent = "Copied"; } catch { copy.textContent = "Copy failed"; }
+      setTimeout(() => (copy.textContent = "Copy summary"), 1600);
+    };
+    const post = el("a", { class: "btn btn-ghost btn-sm", target: "_blank", rel: "noopener noreferrer", text: "Post on X",
+      href: `https://x.com/intent/tweet?text=${encodeURIComponent(v.short)}&url=${encodeURIComponent(`${location.origin}/`)}` });
+
+    const steps = [
+      { done: true, label: "Fee scheduled", sub: fmtDay(v.scheduledAt) },
+      { done: !!r && !off, now: !r || off,
+        label: multi && r && !off ? (r.pooled ? `Rounds ${r.n}–${r.nTo}, pooled` : `Round ${r.n}: new rate`) : "Fee switched on",
+        sub: !r ? "Not yet: still 0%" : off ? `Switched off ${fmtWhen(r.start)}` : `${fmtWhen(r.start)} · ${rateOf(r)}` },
+      { done: v.complete, now: r?.status === "running", label: `${v.windowDays} days of data`, sub: r && !off ? `${r.days} of ${v.windowDays} days` : "Starts when it switches on" },
+      { done: v.complete, label: "Verdict", sub: v.complete ? v.title : r && !off ? `Due ${fmtDay(r.windowEnd)}` : `${v.windowDays} days after switch-on` },
+    ];
+
+    // The fee row, then pump.fun's three goals, each a numbered question.
+    const row = (r, mark, cls) => {
+      const [lvl, label] = RULE_STATUS[r.status];
+      return el(cls ? "div" : "li", { class: cls ? `qrow ${cls}` : "qrow" },
+        el("span", { class: "qn", "aria-hidden": "true", text: mark }),
+        el("h3", { text: r.question }),
+        el("span", { class: "st" }, badge(lvl, label)),
+        el("p", { class: "ans", text: r.answer }),
+        r.metrics.length ? el("div", { class: "bullets" }, r.metrics.map((m) => bullet(m, nowWord))) : null);
+    };
+    const [feeRule, ...goals] = v.rules;
+
+    // Every round so far, one per Block0 rate (short-lived rates pooled), each keeping its own
+    // verdict. Shown once the rate has changed at least once.
+    const minDays = c.rounds?.minDays ?? 3;
+    const roundsTable = multi ? el("div", { class: "rounds" },
+      el("h3", { text: "Rounds: one per Block0 rate" }),
+      el("p", { class: "note", text: `Each rate is scored on its own first ${v.windowDays} days, against the same baseline (${pct(goals[0].metrics[0].base, 2)} of supply sniped in block 0 before the fee). A rate that lasts less than ${minDays} days is pooled with the rates after it, and the pool is scored as one round once it covers ${v.windowDays} days. The verdict above is the latest round's or pool's.` }),
+      el("div", { class: "table-wrap" }, el("table", {},
+        el("thead", {}, el("tr", {}, ["Round", "Block0 fee", "Verdict", "Supply sniped in block 0", "Launches", "From", "Scored until"]
+          .map((h, i) => el("th", { class: [1, 3, 4].includes(i) ? "num" : null, text: h })))),
+        el("tbody", {}, v.rounds.map((x, i) => el("tr", { "aria-current": i === v.rounds.length - 1 ? "true" : null },
+          el("td", { class: x.pooled ? "nowrap" : null, text: x.pooled ? `${x.n}–${x.nTo}, pooled` : String(x.n) }),
+          el("td", { class: "num nowrap", text: rateOf(x) }),
+          el("td", {}, badge(x.level, x.title)),
+          el("td", { class: "num", text: pct(x.supply0, 2) }),
+          el("td", { class: "num", text: x.launches.toLocaleString() }),
+          el("td", { class: "nowrap", text: fmtWhen(x.start) }),
+          el("td", { class: "nowrap", text: x.status === "running" ? `${x.days} of ${v.windowDays} days so far` : x.status === "off" ? "Not scored" : `${fmtWhen(x.end)} (${x.days} days)` }))))))) : null;
+    const keyNow = (() => { const t = v.current.label.replace(/\bit\b/, "the fee"); return t[0].toUpperCase() + t.slice(1); })();
+    const announcement = () => (c.announcement?.url ? link(c.announcement.url, c.announcement.title) : c.announcement?.title || "pump.fun's announcement");
+
+    document.getElementById("verdict").replaceChildren(
+      el("div", { class: "verdict-top" },
+        el("div", {},
+          el("span", { class: "eyebrow", text: `The verdict · ${multi && r ? `${nameOf(r)} · ` : ""}day ${v.day}` }),
+          el("div", { class: "answer" }, el("span", { class: `ic ${cls} big`, "aria-hidden": "true", text: icon }), v.title),
+          el("p", { class: "why", text: v.text })),
+        el("div", { class: "share" }, copy, post),
+        el("ol", { class: "steps", "aria-label": "Where things stand" }, steps.map((s, i) => el("li", { class: s.done ? "done" : s.now ? "now" : null },
+          el("span", { class: "mk", "aria-hidden": "true", text: s.done ? "✓" : String(i + 1) }),
+          el("b", { text: s.label }), el("span", { class: "sub", text: s.sub })))),
+        roundsTable),
+      row(feeRule, "%", "fee"),
+      c.statedGoal ? el("p", { class: "goal-lead" }, "The goal, in ", announcement(), ": ", el("q", { text: c.statedGoal }), ". Each part is a question below, scored on what wallets actually bought.") : null,
+      el("ol", { class: "questions" }, goals.map((r, i) => row(r, String(i + 1)))),
+      el("div", { class: "bullet-key", "aria-hidden": "true" },
+        el("span", {}, el("i", { class: "k-now" }), keyNow),
+        el("span", {}, el("i", { class: "k-base" }), `Before the fee (baseline, ${v.baseline.n} launches)`),
+        el("span", {}, el("i", { class: "k-target" }), "Target set by the rules"),
+        el("span", {}, el("i", { class: "k-ctx" }), "Context, not scored")));
+
+    const said = document.getElementById("said");
+    said.hidden = !c.promises?.length;
+    if (c.promises?.length) said.replaceChildren(
+      el("div", { class: "card-head" }, el("div", {}, el("h2", { text: "What pump.fun said it would do" }),
+        el("p", { class: "sub" }, "From ", announcement(), ", in brief, and where the scoreboard checks it."))),
+      el("div", { class: "said-grid" }, c.promises.map((p) => el("div", { class: "said" },
+        el("b", { text: p.topic }), el("p", { text: p.said }),
+        el("span", { class: p.check ? "chk" : "chk none", text: p.check ? `Checked: ${p.check}` : "Not tracked yet." })))));
+
+    document.getElementById("rules").replaceChildren(
+      el("div", { class: "card-head" },
+        el("div", {}, el("h2", { text: "How the verdict is decided" }),
+          el("p", { class: "sub", text: `Rules published ${pubDate(c.published)} (version ${c.version}), before the fee switched on. They can be refined, with a new version and date, until it switches on, and are frozen from then.` })),
+        el("div", { class: "head-actions" }, ghost("/criteria.json", "Rules as JSON"), ghost("/api/verdict.json", "Verdict API"))),
+      el("div", { class: "rules-grid" },
+        // The fee-on rule gates the rest, so it isn't numbered: the goals are 1–3, as in the questions.
+        el("ol", { class: "rule-list" }, c.rules.map((r) => el("li", { class: r.goal ? null : "pre" },
+          el("span", { class: "rg", text: r.goal ? `Goal: ${r.goal}` : "First" }), el("b", { text: `${r.title}.` }), el("p", { text: r.text })))),
+        el("dl", { class: "kv" },
+          el("dt", { text: "Verdict" }), el("dd", {},
+            el("div", {}, el("b", { text: "Yes, it's working: " }), c.verdicts.yes),
+            el("div", {}, el("b", { text: "Partly: " }), c.verdicts.partly),
+            el("div", {}, el("b", { text: "Moved, not fixed: " }), c.verdicts.moved),
+            el("div", {}, el("b", { text: "No: " }), c.verdicts.no)),
+          el("dt", { text: "Baseline" }), el("dd", { text: v.baseline.n ? `${v.baseline.n} sampled launches, ${dayHour(v.baseline.from).replace(" UTC", "")} to ${dayHour(v.baseline.to)}` : "None yet" }),
+          el("dt", { text: "Window" }), el("dd", { text: r && !off ? `${r.pooled ? `This pool (rounds ${r.n}–${r.nTo})` : "This round"}: ${fmtWhen(r.start)} to ${fmtWhen(r.final ? r.end : r.windowEnd)}, ${v.current.n} launches${r.final ? "" : " so far"}` : `The ${c.windowDays} days after each new rate is first seen` }),
+          c.rounds ? el("dt", { text: "Rounds" }) : null, c.rounds ? el("dd", { text: c.rounds.text }) : null,
+          el("dt", { text: "Sample" }), el("dd", { text: d.config ? `${sampledTxt(d.config).replace(/^a/, "A")}${d.config.sample ? `, plus ${d.config.perHour} an hour in the backfill` : ""}. Every one is listed below with a link to Solscan.` : "Sampled launches, listed below." }),
+          c.changes ? el("dt", { text: `Version ${c.version}` }) : null, c.changes ? el("dd", { text: c.changes }) : null,
+          el("dt", { text: "Fee source" }), el("dd", {}, link(c.feeSource, "pump.fun/docs/fees")))));
+  }
+
+  // ---------------------------------------------------------------- render
+  function render() {
+    const d = state.data;
+    const all = d.launches;
+    const ls = filtered();
+    const NORMAL_BPS = state.criteria?.normalFeeBps ?? 95;
+    const act = detectActivation(all, NORMAL_BPS);
+    const cutoff = act ? act.time : Date.parse(state.criteria?.feeScheduled ?? "2026-12-04T00:00:00Z") / 1000;
+    const newest = all.length ? Math.max(...all.map((l) => l.time)) : null;
+    document.getElementById("status").replaceChildren(
+      el("span", {}, el("b", { text: all.length.toLocaleString() }), " launches analysed"),
+      all.length ? el("span", { text: `${dayHour(Math.min(...all.map((l) => l.time))).replace(" UTC", "")} – ${dayHour(newest)}` }) : null,
+      el("span", { text: d.rpc === "public" ? "Public RPC" : "Custom RPC", title: d.rpc === "public" ? "Reading from the public Solana RPC endpoint" : null }),
+      d.skipped?.length ? el("span", { text: `${d.skipped.length} busy coins skipped`, title: "Coins with more than about 12,000 transactions are too costly to page back to their launch" }) : null);
+
+    // KPI tiles: the value for the view, an hourly sparkline, and the change vs before the cutoff.
+    const { xs, groups } = hourly(ls);
+    const MIN_N = 5;
+    const before = ls.filter((l) => l.time < cutoff), after = ls.filter((l) => l.time >= cutoff);
+    const kpis = [
+      { label: "Launches sniped in block 0", f: (a) => share(a, sniped0), upIsBad: true, color: "var(--series-1)" },
+      { label: "Supply taken by block-0 snipers (median, when sniped)", f: (a) => median(a.filter(sniped0).map((l) => l.blocks[0].pct)), upIsBad: true, color: "var(--series-1)" },
+      { label: "Launches with outside buyers in block 1", f: (a) => share(a, sniped1), upIsBad: null, color: "var(--series-2)" },
+      { label: "Sniped launches with fresh or linked wallets in block 0", f: (a) => share(a.filter(sniped0), freshOrLinked0), upIsBad: true, color: "var(--series-1)" },
+    ];
+    document.getElementById("kpis").replaceChildren(...kpis.map((k) => {
+      const v = k.f(ls), b = k.f(before), a = k.f(after);
+      let summary = el("span", { text: `${ls.length.toLocaleString()} launches in view` });
+      if (b != null && a != null && before.length >= 10 && after.length >= 10) {
+        const diff = a - b, dir = diff > 0.05 ? "▲" : diff < -0.05 ? "▼" : "■";
+        const cls = k.upIsBad == null || Math.abs(diff) < 0.05 ? null : (diff > 0) === k.upIsBad ? "bad" : "good";
+        summary = el("span", {}, el("span", { class: cls, text: `${dir} ${diff >= 0 ? "+" : ""}${diff.toFixed(1)} pts` }), ` after vs before ${act ? "activation" : "Dec 4"}`);
+      }
+      const foot = el("div", { class: "foot" }, summary);
+      const hourlyV = groups.map((g) => (g.length >= MIN_N ? k.f(g) : null));
+      const spark = sparkline(hourlyV, k.color, `${k.label}, hourly trend`, (i) => {
+        foot.replaceChildren(i == null ? summary : el("span", {}, el("b", { text: pct(hourlyV[i]) }), ` ${dayHour(xs[i]).replace(" UTC", "")} UTC · ${groups[i].length} launches`));
+      });
+      return el("div", { class: "card tile" }, el("div", { class: "label", text: k.label }), el("div", { class: "value", text: pct(v) }), spark, foot);
+    }));
+
+    // Hourly charts.
+    const marker = { t: cutoff, label: act ? "Fee active" : "Fee scheduled (Dec 4)" };
+    const s0 = groups.map((g) => g.length >= MIN_N ? { v: share(g, sniped0), n: g.length } : { v: null, n: g.length });
+    const s1 = groups.map((g) => g.length >= MIN_N ? { v: share(g, sniped1), n: g.length } : { v: null, n: g.length });
+    const maxV = Math.max(10, ...s0.concat(s1).map((p) => p.v ?? 0));
+    const yMax = Math.min(100, Math.ceil(maxV / 10) * 10);
+    const ticks = []; for (let v = 0; v <= yMax; v += yMax > 50 ? 20 : 10) ticks.push(v);
+    lineChart(document.getElementById("chart-snipe"), {
+      xs, bin: 3600, yMax, yTicks: ticks, fmtY: (v) => `${Math.round(v)}%`, marker, ariaLabel: "Hourly share of launches with outside buyers in block 0 and block 1",
+      series: [{ name: "Block 0", short: "B0", color: "var(--series-1)", values: s0 }, { name: "Block 1", short: "B1", color: "var(--series-2)", values: s1 }],
+    });
+    document.getElementById("table-snipe").replaceChildren(simpleTable(["Hour (UTC)", "Launches", "Block 0", "Block 1"],
+      xs.map((t, i) => [dayHour(t), String(groups[i].length), pct(share(groups[i], sniped0)), pct(share(groups[i], sniped1))]).reverse(), [1, 2, 3]));
+
+    // Fees in 3-hour bins: few launches an hour have outside block-0 trades, so hourly medians are patchy.
+    const FEE_BIN = 3 * 3600;
+    const fb = hourly(ls, FEE_BIN);
+    const f0 = fb.groups.map((g) => { const v = g.map(b0Fee).filter((x) => x != null); return { v: v.length >= 2 ? median(v) : null, n: v.length }; });
+    const f1 = fb.groups.map((g) => { const v = g.map(laterFee).filter((x) => x != null); return { v: v.length >= 2 ? median(v) : null, n: v.length }; });
+    const fMax = Math.max(150, Math.ceil((Math.max(0, ...f0.concat(f1).map((p) => p.v ?? 0)) + 30) / 50) * 50);
+    const fTicks = []; for (let v = 0; v <= fMax; v += 50) fTicks.push(v);
+    lineChart(document.getElementById("chart-fee"), {
+      xs: fb.xs, bin: FEE_BIN, yMax: fMax, yTicks: fTicks, fmtY: (v) => `${(v / 100).toFixed(2)}%`, marker, refY: { v: NORMAL_BPS, label: "Normal rate 0.95%" },
+      ariaLabel: "Median protocol fee on outside trades in 3-hour bins, block 0 versus blocks 1 and 2",
+      series: [{ name: "Block 0", short: "B0", color: "var(--series-1)", values: f0 }, { name: "Blocks 1–2", short: "B1–2", color: "var(--series-2)", values: f1 }],
+    });
+    document.getElementById("table-fee").replaceChildren(simpleTable(["Hours (UTC)", "Block 0 fee", "Blocks 1–2 fee", "Launches with block-0 trades"],
+      fb.xs.map((t, i) => [`${dayHour(t).replace(" UTC", "")}–${hhmm(t + FEE_BIN)}`, f0[i].v == null ? "—" : `${(f0[i].v / 100).toFixed(2)}%`, f1[i].v == null ? "—" : `${(f1[i].v / 100).toFixed(2)}%`, String(f0[i].n)]).reverse(), [1, 2, 3]));
+
+    // Before / after comparison.
+    document.getElementById("compare-sub").textContent = act
+      ? `Split at the first block-0 trade seen paying more than 0.95%: ${dayHour(act.time)}.`
+      : `Split at Dec 4, 00:00 UTC, when the Block0 fee was scheduled to start. The rate is still 0%, so for now this compares two baseline periods, not the fee's effect.`;
+    const rows = [
+      ["Launches analysed", (a) => a.length ? a.length.toLocaleString() : "—", null],
+      ["Launches sniped in block 0", (a) => pct(share(a, sniped0)), (a) => share(a, sniped0)],
+      ["Median supply taken in block 0, when sniped", (a) => pct(median(a.filter(sniped0).map((l) => l.blocks[0].pct)), 2), (a) => median(a.filter(sniped0).map((l) => l.blocks[0].pct))],
+      ["Average supply bought by outsiders in blocks 0–2", (a) => pct(mean(a.map(outsideEarly)), 2), (a) => mean(a.map(outsideEarly))],
+      ["Launches with outside buyers in block 1", (a) => pct(share(a, sniped1)), (a) => share(a, sniped1)],
+      ["Median creator buy at launch", (a) => pct(median(a.map((l) => l.devPct)), 2), (a) => median(a.map((l) => l.devPct))],
+      ["Median protocol fee, block-0 outside trades", (a) => { const v = median(a.map(b0Fee).filter((x) => x != null)); return v == null ? "—" : `${(v / 100).toFixed(2)}%`; }, null],
+    ];
+    document.getElementById("compare").replaceChildren(simpleTable(["Measure", `Before (${before.length})`, `After (${after.length})`, "Change"], rows.map(([name, fmt, num]) => {
+      let ch = "—";
+      if (num && before.length && after.length) { const a = num(after), b = num(before); if (a != null && b != null) ch = `${a - b >= 0 ? "+" : ""}${(a - b).toFixed(2)} pts`; }
+      return [name, fmt(before), fmt(after), ch];
+    }), [1, 2, 3]));
+
+    // Repeat block-0 wallets.
+    const wmap = new Map();
+    for (const l of ls) for (const w of l.wallets) {
+      if (w.block !== 0) continue;
+      const e = wmap.get(w.wallet) || { wallet: w.wallet, hits: 0, pct: 0, sol: 0, fresh: false, last: 0 };
+      e.hits++; e.pct += w.pct; e.sol += w.sol; e.fresh ||= !!w.fresh; e.last = Math.max(e.last, l.time);
+      wmap.set(w.wallet, e);
+    }
+    const top = [...wmap.values()].sort((a, b) => b.hits - a.hits || b.sol - a.sol).slice(0, 15);
+    const maxHits = top[0]?.hits || 1;
+    document.getElementById("wallets").replaceChildren(top.length ? simpleTable(["#", "Wallet", "Launches hit in block 0", "Share of launches in view", "Average supply per hit", "SOL spent", "Last seen (UTC)"],
+      top.map((w, i) => [String(i + 1), link(`https://solscan.io/account/${w.wallet}`, short(w.wallet), "mono"),
+        el("span", { class: "bar-cell" }, el("span", { class: "track", "aria-hidden": "true" }, el("i", { style: `width:${(w.hits / maxHits) * 100}%` })), el("span", { class: "n", text: String(w.hits) })),
+        pct(w.hits / ls.length * 100), pct(w.pct / w.hits, 2), w.sol.toFixed(2), dayHour(w.last).replace(" UTC", "")]), [0, 2, 3, 4, 5, 6])
+      : el("div", { class: "empty", text: "No block-0 outside buyers in this view." }));
+
+    // Recent launches.
+    const cell = (b) => b.buyers ? `${b.buyers} wallet${b.buyers > 1 ? "s" : ""} · ${b.pct.toFixed(1)}%` : "—";
+    const flags = (l) => {
+      const out = [];
+      if (l.wallets.some((w) => w.devFunded)) out.push(["Dev-funded", true]);
+      if (l.wallets.some((w) => w.sharedFunder)) out.push(["Shared funder", true]);
+      if (l.wallets.some((w) => w.fresh && w.block <= 1)) out.push(["Fresh wallets"]);
+      if (l.mayhem) out.push(["Mayhem"]);
+      return out.map(([t, hot]) => el("span", { class: hot ? "tag hot" : "tag", text: t }));
+    };
+    const recentLs = [...ls].sort((a, b) => b.time - a.time).slice(0, 60);
+    document.getElementById("launches").replaceChildren(recentLs.length ? simpleTable(["Time (UTC)", "Coin", "Creator buy", "Block 0 outsiders", "Block 1", "Block 2", "Flags", "Block-0 fee"],
+      recentLs.map((l) => [
+        link(`https://solscan.io/tx/${l.sig}`, dayHour(l.time).replace(" UTC", ""), "muted nowrap"),
+        el("span", { class: "nowrap" }, el("a", { class: "coin-link", href: `/check?mint=${encodeURIComponent(l.mint)}`, text: l.symbol || short(l.mint), title: "Open the coin check" }), l.nameHidden ? el("span", { class: "coin-name hidden-name", text: "name hidden", title: "This coin's name matched the offensive-word filter, so it isn't shown." }) : el("span", { class: "coin-name", text: (l.name || "").slice(0, 24) })),
+        pct(l.devPct, 1), cell(l.blocks[0]), cell(l.blocks[1]), cell(l.blocks[2]), el("span", {}, flags(l)),
+        l.feeBps[0].n ? `${(l.feeBps[0].median / 100).toFixed(2)}%` : "—",
+      ]), [2, 3, 4, 5, 7]) : el("div", { class: "empty", text: "No launches in this view yet." }));
+  }
+
+  // ---------------------------------------------------------------- data + filters
+  for (const seg of document.querySelectorAll(".seg")) {
+    seg.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button"); if (!b) return;
+      for (const x of seg.querySelectorAll("button")) x.setAttribute("aria-pressed", x === b ? "true" : "false");
+      const key = seg.dataset.filter; state[key] = key === "range" ? Number(b.dataset.v) : b.dataset.v;
+      if (state.data) render();
+    });
+  }
+  const embedded = document.getElementById("snapshot");
+  async function load() {
+    const body = document.getElementById("body");
+    if (state.data) body.classList.add("loading");
+    try {
+      // The rules rarely change: load them once. The launch data reloads when it changes.
+      if (!state.criteria && !embedded) state.criteria = await (await fetch("/criteria.json", { cache: "no-store" })).json();
+      state.data = embedded ? JSON.parse(embedded.textContent) : await (await fetch("data/launches.json", { cache: "no-store" })).json();
+      if (state.criteria) renderScoreboard(); else for (const id of ["verdict", "said", "rules"]) document.getElementById(id).hidden = true;
+      render();
+    } catch (e) {
+      const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      document.getElementById("status").replaceChildren(el("span", { text: `Couldn't load data yet (${e.message}).${local ? " Is the collector running?" : " Try reloading in a minute."}` }));
+    } finally { body.classList.remove("loading"); }
+  }
+  // Every 30 seconds, ask when the data last changed (a tiny file) and reload the launches only
+  // if it did: the data file is large, and on the hosted site it changes every 30 minutes.
+  let seen = null;
+  async function refresh() {
+    try {
+      const s = await (await fetch("/api/status.json", { cache: "no-store" })).json();
+      if (s.updatedAt != null && s.updatedAt === seen) return;
+      seen = s.updatedAt;
+    } catch { /* no status: reload anyway */ }
+    await load();
+  }
+  if (embedded) load(); else { refresh(); setInterval(refresh, 30000); }
+  let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => state.data && render(), 150); });
+})();
+</script>
+</body>
+</html>

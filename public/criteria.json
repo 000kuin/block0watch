@@ -1,0 +1,86 @@
+{
+  "about": "The rules the Block0 scoreboard uses to decide whether pump.fun's Block0 fee does what pump.fun said it would. They are published before the fee switches on and are not changed after it does; any change before then gets a new version number and date.",
+  "version": 2,
+  "published": "2026-12-04",
+  "changes": "Version 2 judges the fee against the goals in pump.fun's own announcement. Buying from the dev wallet no longer counts against pump.fun, because that is the open route it asks creators to use. The block-0 rules now measure supply bought rather than how many launches had a buyer, since pump.fun says block-0 buying may go on at a cost. And since pump.fun says the rate will change, each rate gets its own 7-day round, with short-lived rates pooled.",
+  "feeScheduled": "2026-12-04T00:00:00Z",
+  "feeSource": "https://pump.fun/docs/fees",
+  "announcement": {
+    "title": "pump.fun's Block0 fee announcement",
+    "url": null
+  },
+  "statedGoal": "more transparent dev holdings, less supply sniped at launch, and fairer entries on new coins",
+  "normalFeeBps": 95,
+  "windowDays": 7,
+  "minBaseline": 150,
+  "rounds": {
+    "text": "Pump.fun says the first rate is deliberately low and will change, so each Block0 rate gets its own round, scored by the same rules against the same baseline over the 7 days after it is first seen. A new round starts when three launches in a row, less than two hours apart, pay a rate more than 0.02 percentage points different from the current one. If the rate changes before a round reaches 7 days, the round is scored on the days it had, if that is at least 3. A rate that lasts less than 3 days is pooled with the rates after it until the pool covers 7 days, and the pool is scored as one round, so changing the rate often can't avoid a verdict. If a rate settles for 3 days before the pool's 7 days are up, the pool stops where that rate began and is scored on what it had (if at least 3 days), and the settled rate gets its own round. A rate of 0% means the fee was switched off: it isn't scored, and it ends a pool where it begins. The headline verdict is the latest round's or pool's; earlier ones keep theirs.",
+    "changeBps": 2,
+    "confirmLaunches": 3,
+    "confirmHours": 2,
+    "minDays": 3
+  },
+  "baseline": "Every sampled launch created before the fee was scheduled (before Dec 4, 2026, 00:00 UTC).",
+  "window": "Every sampled launch created in the 7 days after a Block0 rate is first seen: one window per rate (see rounds).",
+  "rules": [
+    {
+      "id": "fee-on",
+      "question": "Is the fee switched on?",
+      "title": "The fee is switched on",
+      "text": "Non-dev wallets trading in a launch's creation block pay more than the normal 0.95% protocol fee, and more than the same coin's later trades, in at least two launches less than an hour apart. The extra is the Block0 fee."
+    },
+    {
+      "id": "less-sniped",
+      "goal": "Less supply sniped at launch",
+      "question": "Is less supply sniped at launch?",
+      "title": "Supply sniped in block 0 at least halves",
+      "text": "In the 7-day window, the average share of a coin's supply bought by non-dev wallets in its creation block is at most half the baseline.",
+      "maxRatio": 0.5
+    },
+    {
+      "id": "transparent",
+      "goal": "More transparent dev holdings",
+      "question": "Are dev holdings more transparent?",
+      "title": "Less of the launch buying is hidden",
+      "text": "In the same window, the share of launch buying (the dev wallet's buy plus non-dev buys in blocks 0 to 2) done outside the dev wallet falls by at least a quarter. Buying from the dev wallet doesn't count against pump.fun: it is the open route the fee is meant to push creators to.",
+      "maxRatio": 0.75,
+      "devBigPct": 5
+    },
+    {
+      "id": "fairer",
+      "goal": "Fairer entries",
+      "question": "Are entries fairer, or did it just move?",
+      "title": "It doesn't just move to blocks 1–2",
+      "text": "In the same window, the average share of a coin's supply bought by non-dev wallets in blocks 0 to 2 falls by at least a quarter, so the buying didn't just wait a block to avoid the fee.",
+      "maxRatio": 0.75
+    }
+  ],
+  "verdicts": {
+    "yes": "All three goals are met.",
+    "partly": "Less supply is sniped and it didn't move to later blocks, but no more of the launch buying is in the open.",
+    "moved": "Supply sniped in block 0 halved, but the buying moved to blocks 1–2.",
+    "no": "Supply sniped in block 0 didn't halve in the 7 days after the fee switched on."
+  },
+  "promises": [
+    {
+      "topic": "Who pays",
+      "said": "Any wallet except the dev's that trades in the block a coin is created in. The dev wallet is exempt, so creators can buy in the open.",
+      "check": "Question 2 checks whether launch buying moves into the dev wallet."
+    },
+    {
+      "topic": "The rate",
+      "said": "Revealed before the Dec 4 rollout, deliberately low at first, and expected to change as pump.fun gathers data and feedback.",
+      "check": "The fee row reads the rate from every block-0 trade, and each new rate gets its own 7-day round under the same rules."
+    },
+    {
+      "topic": "Later blocks",
+      "said": "Wallets buying after block 0 are hard to tie to the dev. Fees on blocks 1, 2 and later are being considered.",
+      "check": "Question 3 checks whether the buying moves to blocks 1–2."
+    },
+    {
+      "topic": "Where the fees go",
+      "said": "Half to growing the ecosystem, half to PUMP buybacks and burns, and none paid back into the coin it came from.",
+      "check": null
+    }
+  ]
+}

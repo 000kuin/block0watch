@@ -1,0 +1,81 @@
+# Keeps block0watch.xyz up to date. Every 30 minutes: sample the latest pump.fun launches, save the
+# data to the `data` branch (its history is a public record of every update), build the static site
+# and publish it on GitHub Pages. A push to main republishes with the data as it is.
+#
+# Optional settings (repo Settings > Secrets and variables > Actions):
+#   secret   RPC_URL    a Solana RPC endpoint with more throughput than the public one
+#   variable PER_HOUR   launches sampled per hour (default 30)
+name: Collect and publish
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the data branch
+  pages: write
+  id-token: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Get the data so far
+        run: |
+          git fetch --depth=1 origin data:refs/remotes/origin/data
+          mkdir -p data
+          git show origin/data:launches.json > data/launches.json
+          cp data/launches.json data/prev.json
+          node -e 'console.log(JSON.parse(require("fs").readFileSync("data/launches.json","utf8")).launches.length, "launches so far")'
+
+      - name: Sample recent launches
+        if: github.event_name != 'push'
+        env:
+          RPC_URL: ${{ secrets.RPC_URL }}
+        run: |
+          timeout 20m node src/collect.mjs --hours 3 --per-hour "${{ vars.PER_HOUR || 30 }}" --sample 0 \
+            || echo "::warning::The collector stopped early; publishing what it saved."
+
+      - name: Build the site
+        run: node scripts/build-site.mjs --prev data/prev.json
+
+      - name: Save the data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git worktree add -B data ../data-branch origin/data
+          cp _site/data/launches.json ../data-branch/launches.json
+          cd ../data-branch
+          git add launches.json
+          if git diff --cached --quiet; then echo "No new data."; else
+            git commit -q -m "Data $(date -u +%Y-%m-%dT%H:%MZ)"
+            git push origin data
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

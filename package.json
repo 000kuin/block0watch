@@ -1,0 +1,12 @@
+{
+  "name": "block0-watch",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tracks who buys pump.fun launches in their first blocks, and whether the Block0 fee changes it.",
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "collect": "node src/collect.mjs",
+    "serve": "node src/server.mjs"
+  }
+}

@@ -1,0 +1,7 @@
+# The launch data lives on the `data` branch, written by the scheduled GitHub Actions job.
+data/
+# The built site (scripts/build-site.mjs).
+_site/
+node_modules/
+# Local editor and preview settings.
+.claude/
