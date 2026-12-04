@@ -154,6 +154,17 @@ a.icon-btn { text-decoration: none; }
   .nav a { padding: 7px 10px; }
 }
 
+/* ------------------------------------------------------------------ official coin address */
+.ca-strip { border-bottom: 1px solid var(--border); background: var(--surface-1); font-size: 12.5px; color: var(--text-secondary); }
+.ca-strip .container { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding-top: 7px; padding-bottom: 7px; }
+.ca-label { font-weight: 550; white-space: nowrap; }
+.ca-label b { color: var(--text-primary); font-weight: 650; }
+.ca-addr { font-family: var(--mono); font-size: 12.5px; color: var(--text-primary); background: var(--wash-strong); border: 1px solid var(--border); border-radius: 7px; padding: 4px 8px; white-space: nowrap; }
+.ca-link { color: var(--text-secondary); white-space: nowrap; }
+.ca-link:hover { color: var(--text-primary); }
+/* phones: label, Copy and Solscan on one row, the full address on its own row under them */
+@media (max-width: 640px) { .ca-addr { order: 3; } .ca-strip .container { padding-left: 14px; padding-right: 14px; } }
+
 /* ------------------------------------------------------------------ page head */
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 28px; padding: 34px 0 22px; }
 .page-head h1 { font-size: 34px; line-height: 1.1; letter-spacing: -0.032em; font-weight: 720; margin: 8px 0 10px; }

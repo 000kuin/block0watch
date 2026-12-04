@@ -117,6 +117,26 @@
   document.addEventListener("DOMContentLoaded", () => {
     wireQuick();
     wireToolbar();
+    // The official contract address: Copy puts the full address on the clipboard.
+    // Falls back to the older copy command where a browser blocks the clipboard API, and failing that
+    // selects the address so it can be copied by hand.
+    for (const b of document.querySelectorAll(".ca-copy")) b.addEventListener("click", async () => {
+      const text = b.dataset.ca;
+      let ok = false;
+      try { await navigator.clipboard.writeText(text); ok = true; } catch {
+        const t = Object.assign(document.createElement("textarea"), { value: text });
+        t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;opacity:0;pointer-events:none";
+        document.body.append(t); t.select();
+        try { ok = document.execCommand("copy"); } catch { /* not supported */ }
+        t.remove();
+      }
+      if (!ok) {
+        const addr = b.parentElement.querySelector(".ca-addr");
+        if (addr) getSelection().selectAllChildren(addr);
+      }
+      b.textContent = ok ? "Copied" : "Selected: copy it";
+      setTimeout(() => (b.textContent = "Copy"), ok ? 1600 : 3000);
+    });
     document.getElementById("theme-toggle")?.addEventListener("click", () => {
       const next = root.dataset.theme === "dark" ? "light" : "dark";
       try { localStorage.setItem(KEY, next); } catch { /* private mode: still switch for this page */ root.dataset.theme = next; }
